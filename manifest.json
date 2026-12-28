@@ -1,0 +1,9 @@
+{
+  "id": "gptabla",
+  "name": "Gptabla",
+  "version": "1.1.0",
+  "minAppVersion": "1.5.7",
+  "description": "Create visual Markdown tables with images and optional checkboxes. Add, edit and duplicate rows from reading view.",
+  "author": "Gptabla contributors",
+  "isDesktopOnly": false
+}
