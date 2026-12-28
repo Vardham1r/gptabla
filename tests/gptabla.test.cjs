@@ -13,6 +13,7 @@ const context = {
             FuzzySuggestModal: class {},
             Modal: class {},
             Plugin: class {},
+            getLanguage: () => "es",
             getFrontMatterInfo(text) {
                 const frontmatter = text.match(/^---\n[\s\S]*?\n---\n?/);
                 return { contentStart: frontmatter?.[0].length || 0 };
@@ -60,14 +61,14 @@ test("creates a plain table, adds and edits a row, and preserves existing text",
     const note = parseNote(created);
     const table = note.sections.at(-1);
     const added = addRow(parseNote(created), note, table,
-        formatRow({ title: "Modelo", description: "Notas\ndel modelo", image: "carpeta/foto.png|88", checked: false }, table.mode));
-    assert.match(added, /<!-- gptabla:plain -->\n\n- !\[\[carpeta\/foto.png\|88\]\] \*\*Modelo\*\* Notas del modelo/);
+        formatRow({ title: "Modelo", text: "Notas\n- del modelo", image: "carpeta/foto.png|88", checked: false }, table.mode));
+    assert.match(added, /<!-- gptabla:plain -->\n\n- !\[\[carpeta\/foto.png\|88\]\] \*\*Modelo\*\* Notas\n\t- del modelo/);
     const current = parseNote(added);
     const row = current.sections.at(-1).rows[0];
     const edited = changeRow(parseNote(added), current, row,
-        formatRow({ title: "Otro modelo", description: "", image: "", checked: false }, table.mode));
+        formatRow({ title: "Otro modelo", text: "", image: "", checked: false }, table.mode));
     assert.match(edited, /- \*\*Otro modelo\*\*/);
-    assert.doesNotMatch(edited, /carpeta\/foto.png/);
+    assert.doesNotMatch(edited, /carpeta\/foto.png|del modelo/);
 });
 
 test("keeps the vault separator and ignores rows inside code examples", () => {
@@ -89,7 +90,7 @@ test("rejects stale mode changes and does not adopt unrelated bold bullets", () 
     const changed = changeMode(parseNote(originalText), checklist, checklist.sections[1]);
     const plain = parseNote(changed);
     assert.throws(() => changeMode(plain, checklist, checklist.sections[1]), /modo.*cambiado/);
-    assert.throws(() => addRow(plain, checklist, checklist.sections[1], "- [ ] **B.**"), /modo.*cambiado/);
+    assert.throws(() => addRow(plain, checklist, checklist.sections[1], ["- [ ] **B.**"]), /modo.*cambiado/);
 });
 
 test("matches normal list items to their source rows without data-line attributes", () => {
@@ -102,4 +103,34 @@ test("matches normal list items to their source rows without data-line attribute
     assert.equal(entries[0].row.title, "Una.");
     assert.equal(entries[1].row.title, "Dos.");
     assert.equal(entries[1].li, items[2]);
+});
+
+const nested = "## Tabla\n\n- [ ] **A.** Texto\n  - Uno\n    - Dos\n\n  Párrafo.\n- [ ] **B.**\n\nFinal.\n";
+
+test("keeps nested Markdown when a row is saved without changes or converted", () => {
+    const note = parseNote(nested);
+    const [a, b] = note.sections[1].rows;
+    assert.equal(a.text, "Texto\n- Uno\n  - Dos\n\nPárrafo.");
+    assert.equal(b.children.length, 0);
+    assert.equal(changeRow(parseNote(nested), note, a, formatRow(a, "checklist", a)), nested);
+    const plain = changeMode(parseNote(nested), note, note.sections[1]);
+    assert.match(plain, /- \*\*A\.\*\* Texto\n {2}- Uno\n {4}- Dos\n\n {2}Párrafo\.\n- \*\*B\.\*\*/);
+});
+
+test("edits and deletes nested content together with its row", () => {
+    const note = parseNote(nested);
+    const [a] = note.sections[1].rows;
+    const edited = changeRow(parseNote(nested), note, a, formatRow({ ...a, text: "- Solo lista" }, "checklist", a));
+    assert.match(edited, /- \[ \] \*\*A\.\*\*\n {2}- Solo lista\n- \[ \] \*\*B\.\*\*/);
+    assert.equal(changeRow(parseNote(nested), note, a, null), "## Tabla\n\n- [ ] **B.**\n\nFinal.\n");
+    const changedElsewhere = parseNote(nested.replace("Dos", "Tres"));
+    assert.throws(() => changeRow(changedElsewhere, note, a, null), /ha cambiado/);
+});
+
+test("adds an entry to the list whose button was used", () => {
+    const text = "## Tabla\n\n- [ ] **A.**\n\nTexto\n\n- [ ] **B.**\n";
+    const note = parseNote(text);
+    const section = note.sections[1];
+    const added = addRow(parseNote(text), note, section, ["- [ ] **C.**"], section.rows[1]);
+    assert.match(added, /Texto\n\n- \[ \] \*\*C\.\*\*\n- \[ \] \*\*B\.\*\*/);
 });

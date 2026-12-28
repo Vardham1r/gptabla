@@ -1,4 +1,4 @@
-/* Disposición en lectura para las filas de Gptabla y las tareas con imagen antiguas. */
+/* Reading view layout for GPTable rows and older tasks with images. */
 .markdown-preview-view.gptabla ul:is(.gptabla-list, :has(> li.task-list-item > .image-embed)) {
     display: flex;
     flex-direction: column;
@@ -17,7 +17,8 @@
     list-style: none;
 }
 
-.markdown-preview-view.gptabla li.task-list-item:is(.gptabla-row, :has(> .image-embed)) > .task-list-item-checkbox {
+.markdown-preview-view.gptabla li.task-list-item:is(.gptabla-row, :has(> .image-embed)) > .task-list-item-checkbox,
+.markdown-preview-view.gptabla li.gptabla-row > p > .task-list-item-checkbox {
     position: static;
     margin-inline: 0 0.4em;
 }
@@ -44,7 +45,7 @@
     object-fit: cover;
 }
 
-.markdown-preview-view.gptabla li.task-list-item:is(.gptabla-row, :has(> .image-embed)):has(> .task-list-item-checkbox:checked) {
+.markdown-preview-view.gptabla li.task-list-item:is(.gptabla-row, :has(> .image-embed)):has(> .task-list-item-checkbox:checked, > p > .task-list-item-checkbox:checked) {
     --checklist-done-decoration: none;
     --checklist-done-color: var(--text-muted);
     order: 1;
@@ -52,11 +53,11 @@
     text-decoration: none;
 }
 
-.markdown-preview-view.gptabla li.task-list-item:is(.gptabla-row, :has(> .image-embed)):has(> .task-list-item-checkbox:checked) :is(strong, em, a) {
+.markdown-preview-view.gptabla li.task-list-item:is(.gptabla-row, :has(> .image-embed)):has(> .task-list-item-checkbox:checked, > p > .task-list-item-checkbox:checked) :is(strong, em, a) {
     color: inherit;
 }
 
-.markdown-preview-view.gptabla li.task-list-item:is(.gptabla-row, :has(> .image-embed)):has(> .task-list-item-checkbox:checked) > :is(.image-embed, .task-list-item-checkbox) {
+.markdown-preview-view.gptabla li.task-list-item:is(.gptabla-row, :has(> .image-embed)):has(> .task-list-item-checkbox:checked, > p > .task-list-item-checkbox:checked) :is(.image-embed, .task-list-item-checkbox) {
     filter: grayscale(1);
 }
 
@@ -66,24 +67,41 @@
     gap: 8px;
 }
 
+/* Row and table buttons stay out of the way: small, faint icons. */
 .gptabla-list-actions {
-    margin-block: 4px 8px;
+    display: flex;
+    justify-content: flex-end;
+    gap: 2px;
+    height: 20px;
+    margin-block-start: -8px;
 }
 
-.gptabla-add {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 36px;
-    color: var(--text-accent);
+.markdown-preview-view.gptabla ul.gptabla-list { margin-block-start: 0; }
+
+.gptabla .gptabla-icon {
+    --icon-size: 14px;
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    box-shadow: none;
+    color: var(--text-faint);
+    cursor: pointer;
+    opacity: 0.6;
 }
 
-.gptabla-button-icon {
-    display: inline-flex;
+.gptabla .gptabla-icon:is(:hover, :focus-visible) {
+    background: var(--background-modifier-hover);
+    color: var(--text-normal);
+    opacity: 1;
 }
 
 .markdown-preview-view.gptabla li.gptabla-row {
-    padding-inline-end: 40px;
+    padding-inline-end: 28px;
 }
 
 .markdown-preview-view.gptabla li.gptabla-row:not(:has(> .image-embed, > p > .image-embed)) {
@@ -95,27 +113,25 @@
 
 .gptabla .gptabla-edit {
     position: absolute;
-    inset-block-start: 4px;
+    inset-block-start: var(--gptabla-gap);
     inset-inline-end: 0;
-    display: grid;
-    place-items: center;
-    width: 36px;
-    height: 36px;
-    padding: 0;
-    background: transparent;
-    box-shadow: none;
-    color: var(--text-muted);
-    cursor: pointer;
 }
 
-.gptabla .gptabla-edit:is(:hover, :focus-visible) {
-    background: var(--background-modifier-hover);
-    color: var(--text-normal);
+@media (hover: hover) {
+    body:not(.is-mobile) .gptabla .gptabla-row:not(:hover) > .gptabla-edit:not(:focus-visible) { opacity: 0; }
 }
 
-.is-phone .markdown-preview-view.gptabla li.gptabla-row { padding-inline-end: 48px; }
-.is-phone .gptabla :is(.gptabla-edit, .gptabla-add) { min-height: 44px; }
-.is-phone .gptabla .gptabla-edit { width: 44px; }
+/* Nested Markdown sits under the text, next to the thumbnail. */
+.markdown-preview-view.gptabla li.gptabla-row > :is(ul, ol) { margin-block: 4px 0; }
+.markdown-preview-view.gptabla li.gptabla-row > p { margin-block: 0 4px; }
+/* The first indentation guide would run over the thumbnail. */
+.markdown-preview-view.gptabla li.gptabla-row > :is(ul, ol)::before { display: none; }
+
+/* Same look on phones, with a larger invisible touch area. */
+.is-phone .gptabla-list-actions { gap: 16px; padding-inline-end: 4px; }
+.is-phone .gptabla .gptabla-icon { position: relative; }
+.is-phone .gptabla .gptabla-edit { position: absolute; inset-inline-end: 4px; }
+.is-phone .gptabla .gptabla-icon::after { content: ""; position: absolute; inset: -10px -8px; }
 
 .gptabla-form {
     display: grid;
@@ -130,6 +146,7 @@
 
 .gptabla-form :is(input[type="text"], textarea, select) { width: 100%; }
 .gptabla-form textarea { resize: vertical; }
+.gptabla-form small { color: var(--text-muted); font-weight: var(--font-normal); }
 .gptabla-form label.gptabla-check { display: flex; align-items: center; gap: 8px; }
 .gptabla-form label.gptabla-check[hidden] { display: none; }
 
