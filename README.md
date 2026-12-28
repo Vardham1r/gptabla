@@ -38,3 +38,7 @@ cssclasses: [gptabla]
 Las tablas de versiones anteriores siguen usando casillas. Para escribir a mano una tabla sin casillas, pon `<!-- gptabla:plain -->` al comienzo de su sección y escribe las filas como viñetas con título en negrita. Si quitas las casillas desde Gptabla, las marcas se guardan en comentarios Markdown al final de las filas correspondientes.
 
 Cada entrada del formulario ocupa una línea y puede llevar una imagen local. Gptabla usa la carpeta de adjuntos configurada en Obsidian al subir imágenes.
+
+## Licencia
+
+[MIT](LICENSE).
